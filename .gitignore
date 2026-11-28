@@ -4,3 +4,6 @@
 node_modules
 .DS_Store
 *.log
+
+# stray npm lockfile (we have no npm build)
+package-lock.json

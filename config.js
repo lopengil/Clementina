@@ -6,5 +6,5 @@
 //
 // Leave them empty and the app runs in offline, device-only mode.
 
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
+export const SUPABASE_URL = "https://odkpukwmrfngjkwwggfw.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_9KFDnrpCHpQuCap1hQLqzA_cWUF6k53";

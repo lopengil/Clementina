@@ -1,8 +1,9 @@
 // Clementina service worker — makes the app installable and usable offline.
-// App files are served cache-first (fast, works with no signal); the AI
-// endpoint and Supabase are always network (never cached).
+// Strategy: network-first for our own files (so new deploys and config changes
+// show up immediately when online), falling back to the cache when offline.
+// The AI endpoint and Supabase are never intercepted.
 
-const CACHE = "clementina-v1";
+const CACHE = "clementina-v2";
 const CORE = [
   "./", "index.html", "styles.css", "manifest.webmanifest",
   "config.js", "js/app.js", "js/ui.js", "js/i18n.js",
@@ -19,17 +20,12 @@ self.addEventListener("fetch", (e) => {
   const req = e.request;
   if (req.method !== "GET") return;
   const url = new URL(req.url);
-  // Never cache the AI endpoint, Supabase, or other cross-origin APIs.
-  if (url.pathname.startsWith("/api/") || url.hostname.includes("supabase")) return;
-  // App navigations: serve the shell, falling back to cache offline.
-  if (req.mode === "navigate") {
-    e.respondWith(fetch(req).catch(() => caches.match("index.html")));
-    return;
-  }
+  // Only handle our own origin; let the AI endpoint, Supabase and CDNs go straight to the network.
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith("/api/")) return;
   e.respondWith(
-    caches.match(req).then((hit) => hit || fetch(req).then((res) => {
-      if (res.ok && url.origin === self.location.origin) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); }
-      return res;
-    }).catch(() => hit))
+    fetch(req)
+      .then((res) => { if (res && res.ok) { const copy = res.clone(); caches.open(CACHE).then((c) => c.put(req, copy)); } return res; })
+      .catch(() => caches.match(req).then((hit) => hit || (req.mode === "navigate" ? caches.match("index.html") : undefined)))
   );
 });
