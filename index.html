@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Clementina</title>
+<meta name="description" content="Tu cocina del día a día: inventario, plan de la semana y recetas sanas y altas en proteína para dos.">
+<meta name="theme-color" content="#74295e">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon.svg">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Clementina">
+<link rel="stylesheet" href="styles.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">
+      <h1>Clementina</h1>
+      <p class="lede" id="brand-tag"></p>
+    </div>
+    <div class="top-right">
+      <button class="btn lang" id="lang-toggle" type="button">EN</button>
+      <div class="counts">
+        <div><b id="n-pantry">0</b><span class="label" id="l-pantry"></span></div>
+        <div class="w"><b id="n-soon">0</b><span class="label" id="l-soon"></span></div>
+        <div class="b"><b id="n-buy">0</b><span class="label" id="l-buy"></span></div>
+        <div class="d"><b id="n-done">0</b><span class="label" id="l-done"></span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="account" id="account"></div>
+
+  <section class="pane" id="sec-week">
+    <div class="head">
+      <h2 id="h-week"></h2>
+      <div class="row">
+        <span class="small muted" id="week-note"></span>
+        <button class="btn primary" id="plan-btn" type="button" disabled></button>
+      </div>
+    </div>
+    <div id="week"></div>
+  </section>
+
+  <div class="bench">
+    <div class="pane">
+      <section class="panel" id="sec-add">
+        <h2 id="h-add"></h2>
+        <div class="drop" id="drop">
+          <p id="scan-help"></p>
+          <div class="row">
+            <label class="btn primary" for="photo-input" id="photo-label"></label>
+            <input type="file" id="photo-input" accept="image/*" multiple hidden>
+            <button class="btn" id="scan-btn" type="button" hidden></button>
+            <button class="btn quiet" id="scan-stop" type="button" hidden></button>
+          </div>
+          <div class="thumbs" id="thumbs"></div>
+          <p class="small muted" id="scan-status" role="status"></p>
+        </div>
+        <div class="found" id="found" hidden>
+          <span class="label" id="found-l"></span>
+          <div class="scroll"><table><tbody id="found-rows"></tbody></table></div>
+          <div class="row">
+            <button class="btn primary" id="found-add" type="button"></button>
+            <button class="btn quiet" id="found-discard" type="button"></button>
+          </div>
+        </div>
+        <form class="row" id="add-form">
+          <div class="field" style="flex:2 1 150px"><label class="label" id="add-name-l" for="add-name"></label><input type="text" id="add-name" maxlength="60" autocomplete="off"></div>
+          <div class="field" style="flex:1 1 110px"><label class="label" id="add-qty-l" for="add-qty"></label><input type="text" id="add-qty" maxlength="24" autocomplete="off"></div>
+          <div class="field" style="flex:1 1 130px"><label class="label" id="add-cat-l" for="add-cat"></label><select id="add-cat"></select></div>
+          <button class="btn" type="submit" id="add-submit" style="align-self:flex-end"></button>
+        </form>
+      </section>
+
+      <section class="panel" id="sec-pantry">
+        <div class="head"><h2 id="h-pantry"></h2><span class="small muted" id="pantry-hint"></span></div>
+        <div class="scroll" id="shelf"></div>
+        <div class="field"><label class="label" for="diet-notes" id="notes-l"></label><textarea id="diet-notes" maxlength="400"></textarea></div>
+      </section>
+    </div>
+
+    <div class="pane">
+      <section class="panel" id="work">
+        <h2 id="h-work"></h2>
+        <div class="picked" id="picked"></div>
+        <div class="field">
+          <label class="label" id="idea-l" for="idea"></label>
+          <input type="text" id="idea" maxlength="200" autocomplete="off">
+          <span class="small muted" id="idea-help"></span>
+        </div>
+        <div class="row">
+          <span class="label" id="ready-l"></span>
+          <input type="range" id="time-range" min="20" max="75" step="5" value="45" style="flex:1 1 140px">
+          <span class="mono" id="time-out">45 min</span>
+          <span class="small muted" id="serv-l"></span>
+        </div>
+        <div class="row">
+          <button class="btn primary" id="go" type="button" disabled></button>
+          <span class="small muted" id="go-note"></span>
+        </div>
+      </section>
+
+      <section class="panel" id="sec-recipe"><div id="recipe"></div></section>
+    </div>
+  </div>
+
+  <div class="pair">
+    <section class="panel" id="sec-grocery">
+      <div class="head">
+        <h2 id="h-grocery"></h2>
+        <div class="seg" role="group">
+          <button id="gr-weekly" type="button" aria-pressed="true"></button>
+          <button id="gr-monthly" type="button" aria-pressed="false"></button>
+        </div>
+      </div>
+      <div id="grocery"></div>
+    </section>
+    <section class="pane" id="sec-saved">
+      <h2 id="h-saved"></h2>
+      <div id="saved"></div>
+    </section>
+  </div>
+</div>
+
+<script>
+  if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

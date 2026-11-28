@@ -1,0 +1,14 @@
+{
+  "name": "Clementina",
+  "short_name": "Clementina",
+  "description": "Inventario de cocina, plan semanal y recetas sanas y altas en proteína para dos.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ECF0E8",
+  "theme_color": "#74295E",
+  "icons": [
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

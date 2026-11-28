@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Clementina">
+  <rect width="512" height="512" rx="112" fill="#74295E"/>
+  <circle cx="256" cy="268" r="150" fill="none" stroke="#F0BE3D" stroke-width="30"/>
+  <path d="M256 118 a150 150 0 1 0 150 150" fill="none" stroke="#FBF4F9" stroke-width="30" stroke-linecap="round"/>
+  <path d="M256 92 q20 -34 54 -40 q-6 34 -40 46 z" fill="#72C592"/>
+  <circle cx="256" cy="268" r="54" fill="#F0BE3D"/>
+</svg>
