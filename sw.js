@@ -3,7 +3,7 @@
 // show up immediately when online), falling back to the cache when offline.
 // The AI endpoint and Supabase are never intercepted.
 
-const CACHE = "clementina-v2";
+const CACHE = "clementina-v3";
 const CORE = [
   "./", "index.html", "styles.css", "manifest.webmanifest",
   "config.js", "js/app.js", "js/ui.js", "js/i18n.js",

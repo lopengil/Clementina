@@ -70,6 +70,13 @@ const STR = {
     localMode: "Modo sin conexión: lo que agregues se guarda solo en este dispositivo. Inicia sesión para sincronizar y usar la IA.",
     offlineManual: "Sin IA no se pueden leer fotos ni generar recetas, pero puedes llevar el inventario a mano.",
     signedInAs: "Sesión de", leave: "Salir de este hogar",
+    mealBreakfast: "Desayuno", mealAm: "Snack mañana", mealLunch: "Almuerzo", mealPm: "Snack tarde", mealDinner: "Cena",
+    toGoTag: "para llevar", atHomeTag: "en casa", oneToGo: "1 para llevar", servesN: "para",
+    swap: "Cambiar", swapping: "Buscando otra opción…",
+    prepTitle: "Preparación de la semana", prepHint: "Cocina las bases en estas sesiones; el resto de la semana se arma en minutos.",
+    planIntro: "Un plan de 7 días con desayuno, dos snacks, almuerzo y cena, armado desde tu despensa. Toca una comida para ver la receta y márcala como cocinada; usa Cambiar si no te convence.",
+    planningWeek: "Planeando la semana: 5 comidas por día…", openMeal: "Ver receta",
+    packTip: "Empaca la porción para llevar la noche anterior.",
     langName: "Español",
   },
   en: {
@@ -135,6 +142,13 @@ const STR = {
     localMode: "Offline mode: what you add is saved on this device only. Sign in to sync and use the AI.",
     offlineManual: "Without AI, photos and recipes are off, but you can keep the inventory by hand.",
     signedInAs: "Signed in as", leave: "Leave this household",
+    mealBreakfast: "Breakfast", mealAm: "Morning snack", mealLunch: "Lunch", mealPm: "Afternoon snack", mealDinner: "Dinner",
+    toGoTag: "to-go", atHomeTag: "at home", oneToGo: "1 packed", servesN: "serves",
+    swap: "Swap", swapping: "Finding another option…",
+    prepTitle: "Week prep", prepHint: "Batch-cook the bases in these sessions; the rest of the week assembles in minutes.",
+    planIntro: "A 7-day plan with breakfast, two snacks, lunch and dinner, built from your pantry. Tap a meal for its recipe and mark it cooked; use Swap if you don't like one.",
+    planningWeek: "Planning the week: 5 meals a day…", openMeal: "See recipe",
+    packTip: "Pack the to-go portion the night before.",
     langName: "English",
   },
 };
@@ -145,6 +159,20 @@ const CAT_LABELS = {
 };
 
 export const LANG_NAME = { es: "Español", en: "English" };
+
+// The five daily meals. role drives the recipe style; servings/toGo drive packing.
+export const MEALS = [
+  { key: "breakfast", servings: 1, toGo: true, role: "breakfast", protein: 20 },
+  { key: "am", servings: 2, toGo: true, role: "snack", protein: 12 },
+  { key: "lunch", servings: 2, toGo: true, role: "main", protein: 30 },
+  { key: "pm", servings: 2, toGo: false, role: "snack", protein: 12 },
+  { key: "dinner", servings: 2, toGo: false, role: "main", protein: 30 },
+];
+const MEAL_LABELS = {
+  es: { breakfast: "Desayuno", am: "Snack mañana", lunch: "Almuerzo", pm: "Snack tarde", dinner: "Cena" },
+  en: { breakfast: "Breakfast", am: "Morning snack", lunch: "Lunch", pm: "Afternoon snack", dinner: "Dinner" },
+};
+export function mealLabel(key) { return (MEAL_LABELS[lang] && MEAL_LABELS[lang][key]) || key; }
 
 let lang = "es";
 export function setLang(l) { lang = l === "en" ? "en" : "es"; }

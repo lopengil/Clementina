@@ -96,6 +96,19 @@ input[type="range"] { accent-color: var(--accent); }
 .opt { text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .opt:hover { border-color: var(--ink); } .opt b { font: 500 0.95rem/1.25 var(--display); overflow-wrap: anywhere; }
 .opt.cooked b { text-decoration: line-through; color: var(--muted); } .opt .meta { font: 400 0.73rem var(--mono); color: var(--muted); }
+.day { gap: 10px; }
+.mealrow { display: flex; flex-direction: column; gap: 3px; }
+.mealrow .mlabel { font: 500 0.6rem var(--mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
+.optline { display: flex; gap: 6px; align-items: stretch; }
+.optline .opt { flex: 1 1 auto; min-width: 0; }
+.swap { flex: 0 0 auto; border: 1px solid var(--line); background: var(--surface); border-radius: 8px; padding: 0 10px; color: var(--muted); font-size: 1.05rem; line-height: 1; }
+.swap:hover { border-color: var(--ink); color: var(--ink); }
+.prep-plan { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; margin-bottom: 16px; display: flex; flex-direction: column; gap: 8px; }
+.prep-days { display: flex; flex-wrap: wrap; gap: 12px; }
+.prep-day { flex: 1 1 220px; min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; }
+.prep-day b { font: 600 0.9rem var(--display); display: block; margin-bottom: 4px; text-transform: capitalize; }
+.prep-day ul { margin: 0; padding-left: 16px; display: flex; flex-direction: column; gap: 3px; } .prep-day li { font-size: 0.85rem; }
+.nums .hero2 b { color: var(--have); }
 
 .drop { border: 1.5px dashed var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; background: var(--bg); }
 .thumbs { display: flex; flex-wrap: wrap; gap: 8px; }
