@@ -147,6 +147,20 @@ begin
 end; $$;
 
 -- ---------------------------------------------------------------------------
+-- Table privileges. PostgREST connects as the "anon" / "authenticated" roles;
+-- without these grants every request is rejected with "permission denied for
+-- table" before the row-level policies above even run. Row security still does
+-- the real enforcement — these grants only let the roles reach the tables.
+-- ---------------------------------------------------------------------------
+grant usage on schema public to anon, authenticated;
+grant select, insert, update, delete on all tables in schema public to anon, authenticated;
+grant usage, select on all sequences in schema public to anon, authenticated;
+grant execute on all functions in schema public to anon, authenticated;
+alter default privileges in schema public grant select, insert, update, delete on tables to anon, authenticated;
+alter default privileges in schema public grant usage, select on sequences to anon, authenticated;
+alter default privileges in schema public grant execute on functions to anon, authenticated;
+
+-- ---------------------------------------------------------------------------
 -- Realtime: push changes to every open device live.
 -- ---------------------------------------------------------------------------
 do $$ begin

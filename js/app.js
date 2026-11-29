@@ -593,8 +593,10 @@ function wire() {
   try { const l = localStorage.getItem(LANG_KEY); if (l) setLang(l); } catch (e) {}
   wire();
   store.on("auth", renderAccount);
-  store.on("household", () => { renderAccount(); });
-  store.on("status", () => { renderAccount(); renderWork(); renderPantry(); renderWeek(); });
+  // A sign-in / household change flips AI availability, so re-render the whole
+  // UI (incl. the Add-groceries section and its photo button), not just the bar.
+  store.on("household", () => { renderAll(); });
+  store.on("status", () => { renderAll(); });
   store.on("pantry", () => { renderStats(); renderPantry(); renderGrocery(); renderWork(); });
   store.on("recipes", () => { renderSaved(); });
   store.on("plan", () => { renderWeek(); renderGrocery(); renderStats(); });
