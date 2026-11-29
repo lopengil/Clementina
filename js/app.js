@@ -9,10 +9,11 @@ import { t, setLang, getLang, catLabel, mealLabel, CAT_KEYS, SHELF, MEALS } from
 
 const DAY = 864e5;
 const LANG_KEY = "clementina_lang";
+const TAB_KEY = "clementina_tab";
 const DINNER = { key: "dinner", servings: 2, toGo: false, role: "main", protein: 30 };
 
 const A = {
-  selected: null, minutes: 45, current: null, review: null,
+  selected: null, minutes: 45, current: null, review: null, tab: "plan",
   found: [], files: [], lastTitles: [], busy: false, ctl: null, scanCtl: null,
   grocery: "weekly", deferPantry: false,
 };
@@ -98,6 +99,29 @@ function renderShell() {
   $("brand-tag").textContent = t("tagline");
   $("lang-toggle").textContent = getLang() === "es" ? "EN" : "ES";
   $("lang-toggle").setAttribute("aria-label", getLang() === "es" ? "Switch to English" : "Cambiar a español");
+  $("tab-plan-l").textContent = t("tabPlan");
+  $("tab-pantry-l").textContent = t("pantry");
+}
+
+function setTab(tab) {
+  A.tab = tab === "pantry" ? "pantry" : "plan";
+  $("view-plan").hidden = A.tab !== "plan";
+  $("view-pantry").hidden = A.tab !== "pantry";
+  $("tab-plan").setAttribute("aria-selected", String(A.tab === "plan"));
+  $("tab-pantry").setAttribute("aria-selected", String(A.tab === "pantry"));
+  try { localStorage.setItem(TAB_KEY, A.tab); } catch (e) {}
+  window.scrollTo({ top: 0 });
+}
+
+// Add a bought shopping item to the pantry (restocking one that ran out,
+// or skipping one already in stock), so marking it bought updates inventory.
+async function buyItem(name, amount) {
+  const low = str(name, 60).toLowerCase(); if (!low) return;
+  const old = store.pantry.find((p) => p.name.toLowerCase() === low);
+  if (old && old.status !== "out") { toast(getLang() === "es" ? "Ya está en tu despensa" : "Already in your pantry"); return; }
+  if (old) await store.pantryUpdate(old.id, { status: "have", qty: str(amount, 24), added_at: Date.now() });
+  else await store.pantryAdd({ name: low, category: "other", qty: str(amount, 24), added_at: Date.now() });
+  toast(t("bought"));
 }
 
 function renderAccount() {
@@ -245,7 +269,7 @@ function renderPantry() {
         h("td", { class: "age" }, f.days === 0 ? t("todayShort") : f.days + " " + t("days"), " ",
           f.level === 2 ? h("span", { class: "pill crit" }, t("tooLong")) : f.level === 1 ? h("span", { class: "pill warn" }, t("useFirst")) : null),
         h("td", { class: "acts" },
-          h("button", { class: "btn mini", type: "button", "aria-pressed": String(on), onclick: () => { A.selected = on ? null : p.id; renderPantry(); if (!on) $("work").scrollIntoView({ block: "nearest", behavior: "smooth" }); } }, t("cook")),
+          h("button", { class: "btn mini", type: "button", "aria-pressed": String(on), onclick: () => { A.selected = on ? null : p.id; if (!on) setTab("plan"); renderPantry(); renderWork(); if (!on) setTimeout(() => $("work").scrollIntoView({ block: "start", behavior: "smooth" }), 60); } }, t("cook")),
           h("button", { class: "btn mini", type: "button", onclick: async () => { try { await store.pantryUpdate(p.id, { status: "out", qty: "" }); } catch (e) { toast("Error"); } } }, t("ranOut")),
           h("button", { class: "xbtn", type: "button", "aria-label": t("delete") + " " + p.name, onclick: async () => { try { await store.pantryDelete(p.id); } catch (e) { toast("Error"); } } }, "×"))));
     }
@@ -358,7 +382,7 @@ function renderGrocery() {
         h("button", { class: "btn mini", type: "button", onclick: async () => { try { await store.pantryUpdate(p.id, { status: "have", qty: "", added_at: Date.now() }); toast(t("bought")); } catch (e) { toast("Error"); } } }, t("bought")),
         h("button", { class: "xbtn", type: "button", "aria-label": t("delete"), onclick: async () => { try { await store.pantryDelete(p.id); } catch (e) {} } }, "×")))),
     need.map((nq) => h("li", null, h("span", null, h("b", null, nq.item), nq.amount ? h("span", { class: "mono muted" }, " " + nq.amount) : null, h("span", { class: "small muted" }, " · " + t("forR") + " " + nq.forTitle)),
-      h("button", { class: "btn mini", type: "button", onclick: async () => { try { await store.pantryAdd({ name: nq.item, qty: nq.amount, category: "other", added_at: Date.now() }); toast(t("bought")); } catch (e) { toast("Error"); } } }, t("bought"))))));
+      h("button", { class: "btn mini", type: "button", onclick: async () => { try { await buyItem(nq.item, nq.amount); } catch (e) { toast("Error"); } } }, t("bought"))))));
 }
 function buyFromPlan() {
   const plan = store.plan; if (!plan || !plan.days) return [];
@@ -394,7 +418,9 @@ function renderStats() {
   const hv = have(), plan = store.plan;
   $("n-pantry").textContent = hv.length;
   $("n-soon").textContent = hv.filter((p) => fresh(p).level > 0).length;
-  $("n-buy").textContent = store.pantry.filter((p) => p.status === "out").length + buyFromPlan().length;
+  const buy = store.pantry.filter((p) => p.status === "out").length + buyFromPlan().length;
+  $("n-buy").textContent = buy;
+  const badge = $("tab-buy-badge"); if (badge) { badge.textContent = String(buy); badge.hidden = buy === 0; }
   let cooked = 0;
   if (plan && plan.days) for (const d of plan.days) for (const m of MEALS) { const s = d.meals && d.meals[m.key]; if (s && s.status === "cooked") cooked++; }
   $("n-done").textContent = cooked;
@@ -646,6 +672,8 @@ function wire() {
     renderAll();
   });
   $("plan-btn").addEventListener("click", planWeek);
+  $("tab-plan").addEventListener("click", () => setTab("plan"));
+  $("tab-pantry").addEventListener("click", () => setTab("pantry"));
   $("photo-input").addEventListener("change", (e) => setFiles(e.target.files, true));
   $("scan-btn").addEventListener("click", scan);
   $("scan-stop").addEventListener("click", () => A.scanCtl && A.scanCtl.abort());
@@ -674,6 +702,8 @@ function wire() {
 (function boot() {
   try { const l = localStorage.getItem(LANG_KEY); if (l) setLang(l); } catch (e) {}
   wire();
+  let startTab = "plan"; try { startTab = localStorage.getItem(TAB_KEY) || "plan"; } catch (e) {}
+  setTab(startTab);
   store.on("auth", renderAccount);
   store.on("household", () => { renderAll(); });
   store.on("status", () => { renderAll(); });

@@ -77,6 +77,7 @@ const STR = {
     planIntro: "Un plan de 7 días con desayuno, dos snacks, almuerzo y cena, armado desde tu despensa. Toca una comida para ver la receta y márcala como cocinada; usa Cambiar si no te convence.",
     planningWeek: "Planeando la semana: 5 comidas por día…", openMeal: "Ver receta",
     packTip: "Empaca la porción para llevar la noche anterior.",
+    tabPlan: "Plan",
     langName: "Español",
   },
   en: {
@@ -149,6 +150,7 @@ const STR = {
     planIntro: "A 7-day plan with breakfast, two snacks, lunch and dinner, built from your pantry. Tap a meal for its recipe and mark it cooked; use Swap if you don't like one.",
     planningWeek: "Planning the week: 5 meals a day…", openMeal: "See recipe",
     packTip: "Pack the to-go portion the night before.",
+    tabPlan: "Plan",
     langName: "English",
   },
 };
