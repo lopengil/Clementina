@@ -49,7 +49,7 @@ module.exports = async (req, res) => {
 
   // The server decides the model, so cost stays controlled regardless of the client.
   const model = process.env.ANTHROPIC_MODEL || "claude-haiku-4-5";
-  const max_tokens = Math.min(Math.max(parseInt(body.max_tokens, 10) || 2000, 256), 4096);
+  const max_tokens = Math.min(Math.max(parseInt(body.max_tokens, 10) || 2000, 256), 8192);
 
   const payload = { model, max_tokens, messages };
   if (typeof body.system === "string" && body.system.trim()) payload.system = body.system.trim();

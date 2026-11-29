@@ -563,11 +563,12 @@ async function planWeek() {
     "Days: " + dates.join(", ") + ".\n" +
     "In each meal's buy list put ONLY what is really missing; keep it short. " +
     (es ? "Escribe title y buy en español; copia los nombres de la despensa tal cual. Claves JSON en inglés." : "Write title and buy in English; copy pantry names exactly as listed. JSON keys in English.") + "\n\n" +
+    "Keep it compact: short titles (max 6 words), and in buy list only what is truly missing (usually empty). Snacks may repeat across days.\n" +
     "Reply with only one JSON object: {\"prep\":[{\"day\":\"YYYY-MM-DD\",\"tasks\":[short strings]}]," +
     "\"days\":[{\"date\":\"YYYY-MM-DD\",\"meals\":{\"breakfast\":M,\"am\":M,\"lunch\":M,\"pm\":M,\"dinner\":M}}]} " +
-    "where M = {\"title\":short string,\"main\":pantry item it centers on,\"minutes\":number,\"kcal\":number,\"protein_g\":number,\"fiber_g\":number,\"uses\":[pantry names],\"buy\":[missing items]}.";
+    "where M = {\"title\":short string,\"main\":pantry item it centers on,\"minutes\":number,\"protein_g\":number,\"buy\":[missing items]}.";
   try {
-    const out = await generateJson({ prompt, signal: A.ctl.signal, max_tokens: 4096 });
+    const out = await generateJson({ prompt, signal: A.ctl.signal, max_tokens: 8000 });
     const plan = cleanPlan({ generatedAt: Date.now(), prep: out && out.prep, days: out && out.days });
     if (!plan || !plan.days.length) throw { code: "invalid_json" };
     // keep any meals already cooked from a previous plan on the same date
