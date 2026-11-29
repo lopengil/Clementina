@@ -29,6 +29,13 @@ function fresh(p) {
   return { days, level: days >= limit ? 2 : days >= limit * 0.6 ? 1 : 0 };
 }
 const aiReady = () => store.state.mode === "cloud" && store.state.status === "ready";
+const isWeekend = (dateStr) => { const d = fromIso(dateStr).getDay(); return d === 0 || d === 6; };
+// Permanent household constraints, always applied. The chicken rule is an allergy.
+const DEFAULT_RULES = "NO chicken or any chicken product or chicken broth (a household member is ALLERGIC — this is critical, never include it or anything made with it). NO cilantro / fresh coriander leaf.";
+function hardRules() {
+  const n = (store.settings.notes || "").trim();
+  return "HARD RULES — never violate; do not use these ingredients or anything that contains them:\n- " + DEFAULT_RULES + (n ? "\n- " + n : "") + "\n";
+}
 function catSelect(id, value, onchange) {
   const sel = h("select", { id, onchange });
   for (const k of CAT_KEYS) { const o = h("option", { value: k }, catLabel(k)); if (k === value) o.selected = true; sel.append(o); }
@@ -185,7 +192,7 @@ function renderWeek() {
             slot
               ? h("button", { class: "opt" + (slot.status === "cooked" ? " cooked" : ""), type: "button", onclick: () => openMeal(d.date, m.key) },
                   h("b", null, slot.title),
-                  h("span", { class: "meta" }, (slot.minutes || "?") + " " + t("minutes") + (slot.protein_g ? " · " + slot.protein_g + "g " + t("protein") : "") + (m.toGo ? " · " + t("toGoTag") : "")),
+                  h("span", { class: "meta" }, (slot.minutes || "?") + " " + t("minutes") + (slot.protein_g ? " · " + slot.protein_g + "g " + t("protein") : "") + (m.toGo && !isWeekend(d.date) ? " · " + t("toGoTag") : "")),
                   slot.status === "cooked" ? h("span", null, h("span", { class: "pill ok" }, t("cooked"))) : slot.status === "picked" ? h("span", null, h("span", { class: "pill acc" }, t("picked"))) : null)
               : h("span", { class: "muted small" }, "—"),
             slot && aiReady() ? h("button", { class: "swap", type: "button", title: t("swap"), "aria-label": t("swap") + " " + mealLabel(m.key), onclick: () => swapMeal(d.date, m.key) }, "⟳") : null));
@@ -404,19 +411,18 @@ function goPick(another) {
   if (item) generate({ item, idea: $("idea").value.trim(), another, meal: DINNER });
 }
 function recipePrompt(item, idea, minutes, meal, another) {
-  const notes = (store.settings.notes || "").trim();
   const roleLine = meal.role === "breakfast" ? "This is BREAKFAST." : meal.role === "snack" ? "This is a SNACK: light, simple, little or no cooking." : "This is a main meal (lunch or dinner).";
   const serveLine = meal.servings === 1 ? "Make 1 serving." : "Make 2 servings.";
   const toGoLine = meal.toGo
     ? "It is eaten away from home: one portion is packed the night before, so it must taste good hot OR cold and travel well in a container; end the tip with how to pack it."
     : "It is eaten at home.";
   return "You are writing a home recipe, healthy, high in fiber, that includes a fruit or vegetable.\n" +
+    hardRules() +
     roleLine + " Aim for about " + meal.protein + " g protein per serving. " + serveLine + " " + toGoLine + "\n\n" +
     (item && item.name ? "Built around: " + item.name + (item.qty ? " (they have " + item.qty + ")" : "") + "\n" : "") +
     (idea ? "Idea to follow: " + idea + "\n" : "") +
     "Pantry (name | amount | age):\n" + pantryLines(item && item.id) + "\n" +
     "Assume salt, pepper, oil and water are available.\n" +
-    (notes ? "Household notes to respect strictly: " + notes + "\n" : "") +
     "Total time at most " + minutes + " min (snacks and breakfast should be quick, 5-15 min; main meals up to 60 min). " +
     "Prefer what they already have, never exceed listed amounts, and favour items marked use soon / USE NOW to reduce waste. " +
     "If a batch-cooked base (cooked grain, protein or roasted veg) fits, build on it. Keep anything to buy minimal and mark it fromPantry false. For fromPantry true items use the pantry's own name.\n" +
@@ -508,7 +514,7 @@ function findSlot(plan, ref) { const d = plan.days.find((x) => x.date === ref.da
 function openMeal(date, mealKey) {
   const plan = store.plan; if (!plan || A.busy) return;
   const slot = findSlot(plan, { date, mealKey }); if (!slot) return; A.review = null;
-  const meal = mealMeta(mealKey);
+  const base = mealMeta(mealKey), meal = { ...base, toGo: base.toGo && !isWeekend(date) };
   if (slot.recipe) {
     A.current = { data: normalize(slot.recipe), savedId: null, planRef: { date, mealKey }, cooked: slot.status === "cooked", fromPick: false, meal };
     renderRecipe(); $("sec-recipe").scrollIntoView({ block: "start", behavior: "smooth" }); return;
@@ -521,12 +527,12 @@ function openMeal(date, mealKey) {
 async function swapMeal(date, mealKey) {
   if (!aiReady() || A.busy) return;
   const plan0 = store.plan, slot0 = plan0 && findSlot(plan0, { date, mealKey }); if (!slot0) return;
-  const meal = mealMeta(mealKey), notes = (store.settings.notes || "").trim(), es = getLang() === "es";
+  const base = mealMeta(mealKey), meal = { ...base, toGo: base.toGo && !isWeekend(date) }, es = getLang() === "es";
   A.busy = "swap"; renderWork(); toast(t("swapping"));
   const prompt = "Suggest ONE different " + meal.role + " idea (" + mealLabel(mealKey) + ") for " + (meal.servings === 1 ? "1 person" : "2 people") +
     ", healthy, about " + meal.protein + " g protein, high fiber, including a fruit or vegetable" + (meal.toGo ? ", good hot or cold and packable for work" : "") +
     ", built mainly from this pantry and clearly different from \"" + slot0.title + "\".\n" +
-    "Pantry (name | amount | age):\n" + pantryLines() + "\n" + (notes ? "Household notes: " + notes + "\n" : "") +
+    hardRules() + "Pantry (name | amount | age):\n" + pantryLines() + "\n" +
     "Favour items marked use soon / USE NOW. Keep buy minimal. " + (es ? "title y buy en español; nombres de despensa tal cual." : "title and buy in English; pantry names as listed.") + "\n\n" +
     "Reply with only one JSON object: {\"title\":string,\"main\":pantry item name,\"minutes\":number,\"kcal\":number,\"protein_g\":number,\"fiber_g\":number,\"uses\":[names],\"buy\":[missing]}";
   try {
@@ -545,14 +551,15 @@ async function planWeek() {
   const stop = thinking(box, t("planningWeek"), t("planningHint"));
   const start = new Date();
   const dates = Array.from({ length: 7 }, (_, i) => { const d = new Date(start.getFullYear(), start.getMonth(), start.getDate() + i); return iso(d) + " (" + d.toLocaleDateString("en", { weekday: "long" }) + ")"; });
-  const notes = (store.settings.notes || "").trim(), es = getLang() === "es";
+  const es = getLang() === "es";
   const prompt = "Plan 7 days of meals for a couple, healthy, high in protein and fiber, with a fruit or vegetable in EVERY meal and snack, built from their kitchen.\n" +
-    "Each day has 5 meals: breakfast (1 serving, for her, packed to-go), am (morning snack, 2 servings, one packed to-go), lunch (2 servings, one portion packed to-go), pm (afternoon snack, 2 servings, at home), dinner (2 servings, at home, cooked fresh).\n" +
-    "Her workday is 6am-3:30pm, so breakfast, morning snack and lunch are eaten away and must be fine hot OR cold. Her partner eats at home.\n" +
+    hardRules() +
+    "Each day has 5 meals: breakfast (1 serving, for her), am (morning snack, 2 servings), lunch (2 servings), pm (afternoon snack, 2 servings), dinner (2 servings, cooked fresh).\n" +
+    "Her workday is Monday-Friday 6am-3:30pm, so on WEEKDAYS breakfast, morning snack and lunch are packed to-go and must be fine hot OR cold; her partner eats his at home.\n" +
+    "On SATURDAY and SUNDAY she is home all day: every meal is eaten at home and cooked fresh, nothing packed to-go.\n" +
     "Approach: HYBRID batch cooking. Propose 1-2 prep sessions that batch-cook bases (proteins, grains, roasted veg, a make-ahead breakfast, washed/cut fruit and veg for snacks); weekday lunches and snacks assemble from those bases in minutes; dinners are cooked fresh.\n" +
     "Reduce waste: use the oldest / USE NOW items first, size batches to finish open packs, reuse ingredients across meals, keep cooked proteins used within ~4 days. Snacks may repeat and stay simple (fruit+yogurt+seeds, hummus+veg, fruit+nuts).\n\n" +
     "Pantry (name | amount | age):\n" + pantryLines() + "\nAssume salt, pepper, oil and water are available.\n" +
-    (notes ? "Household notes to respect strictly: " + notes + "\n" : "") +
     "Days: " + dates.join(", ") + ".\n" +
     "In each meal's buy list put ONLY what is really missing; keep it short. " +
     (es ? "Escribe title y buy en español; copia los nombres de la despensa tal cual. Claves JSON en inglés." : "Write title and buy in English; copy pantry names exactly as listed. JSON keys in English.") + "\n\n" +
